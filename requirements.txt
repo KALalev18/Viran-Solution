@@ -1,0 +1,13 @@
+duckdb>=1.1
+pandas
+pyarrow
+rapidfuzz
+matplotlib
+requests
+httpx
+python-dateutil
+huggingface_hub
+openai
+pyyaml
+python-dotenv
+tabulate
