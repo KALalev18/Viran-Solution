@@ -119,7 +119,8 @@ def health():
 
 @app.get("/schedules")
 def schedules():
-    return [{"id": "nightly", "cron": "0 5 * * *", "tz": "Europe/Helsinki", "prompt": "nightly", "enabled": True}]
+    # scheduling is done by the Maritime cron trigger (maritime triggers create ... --prompt "nightly")
+    return []
 
 
 @app.post("/chat")
