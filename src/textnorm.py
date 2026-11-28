@@ -16,7 +16,7 @@ PUNCT = re.compile(r"[^\w\s]", re.U)
 
 def clean_title(title: str | None, source: str | None = None) -> str:
     """Human-readable title: drop TED's 'Country – CPV label – ' prefix and portal boilerplate."""
-    if not title:
+    if not isinstance(title, str) or not title:
         return ""
     t = unicodedata.normalize("NFKC", title).strip()
     if source == "ted":

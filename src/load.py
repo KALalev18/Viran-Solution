@@ -100,6 +100,61 @@ def parse_ted(t: str | None):
     return (price, quality, ren, framework, dps, dend, eu)
 
 
+TED_HIST = os.path.join(ROOT, "data", "ted_hist.parquet")
+TED_TYPE_MAP = {  # TED eForms notice-type -> our notice_type (same convention as the starter set)
+    "cn-standard": "competition", "cn-social": "competition", "cn-desg": "competition", "subco": "competition",
+    "pin-cfc-standard": "competition", "pin-cfc-social": "competition",
+    "can-standard": "award", "can-social": "award", "can-desg": "award", "can-tran": "award",
+    "can-modif": "modification",
+    "pin-only": "prior_info", "pin-rtl": "prior_info", "pin-buyer": "prior_info", "pin-tran": "prior_info",
+    "veat": "prior_info",  # the starter set files direct-award announcements under prior_info too
+}
+
+
+def add_ted_history(c: duckdb.DuckDBPyConnection):
+    """Append the optional TED history pull (src/ted_client.py) as extra rows of raw_notices."""
+    if not os.path.exists(TED_HIST):
+        return 0
+    import pandas as pd
+    h = pd.read_parquet(TED_HIST)
+    idmap = dict(c.execute("SELECT DISTINCT buyer_id, country FROM raw_notices WHERE source='ted' AND buyer_id IS NOT NULL").fetchall())
+    existing = {r[0].split(":")[-1] for r in c.execute("SELECT notice_ref FROM raw_notices WHERE source='ted'").fetchall()}
+    pick = []
+    for ids in h.buyer_ids:
+        hit = next(((i, idmap[i]) for i in (list(ids) if ids is not None else []) if i in idmap), (None, None))
+        pick.append(hit)
+    h["buyer_id"] = [p[0] for p in pick]
+    h["country"] = [p[1] for p in pick]
+    h["notice_type"] = h.ted_type.map(TED_TYPE_MAP)
+    h = h[h.buyer_id.notna() & h.notice_type.notna() & ~h.publication_number.isin(existing)].copy()
+    h["renewal_max"] = h.renewal_max.astype("Int64")
+    h["duration_days"] = h.duration_days.astype("Int64")
+    h["tenders_received"] = h.tenders_received.astype("Int64")
+    c.register("hist_df", h)
+    c.execute("""
+    INSERT INTO raw_notices BY NAME
+    SELECT coalesce(try_cast(h.procedure_id AS UUID), CAST(md5(h.publication_number) AS UUID)) AS tender_id,
+           'ted:' || h.country || ':' || h.publication_number AS notice_ref, h.notice_type,
+           CAST(h.published AS TIMESTAMPTZ) AS published_at, 'ted' AS source, h.country, h.title,
+           NULL::VARCHAR AS description, h.buyer_name, h.buyer_id, h.cpv AS cpv_codes, h.nuts AS nuts_codes, h.url,
+           [struct_pack(lot_ref := 'LOT-0000', title := h.title, description := NULL::VARCHAR, cpv_codes := h.cpv,
+                        "value" := NULL::DOUBLE, currency := NULL::VARCHAR,
+                        contract_start := try_cast(h.contract_start AS DATE), contract_end := try_cast(h.contract_end AS DATE),
+                        contract_duration_days := CAST(h.duration_days AS BIGINT))] AS lots,
+           CASE WHEN h.notice_type = 'award' THEN
+             [struct_pack(lot_ref := 'LOT-0000', company := array_to_string(h.winners, '; '), company_id := NULL::VARCHAR,
+                          company_country := NULL::VARCHAR, "value" := NULL::DOUBLE, currency := NULL::VARCHAR,
+                          awarded_at := try_cast(h.conclusion_date AS DATE), tenders_received := CAST(h.tenders_received AS BIGINT))]
+           END AS awards,
+           json_object('renewal_max', CASE WHEN h.renewal_max IS NOT NULL THEN [CAST(h.renewal_max AS VARCHAR)] END,
+                       'ted_hist', true) AS ted_fields,
+           json_object('ted_type', h.ted_type, 'publication_number', h.publication_number, 'ted_hist', true) AS raw
+    FROM hist_df h
+    """)
+    c.unregister("hist_df")
+    return len(h)
+
+
 def build(db_path: str = DB) -> duckdb.DuckDBPyConnection:
     if os.path.exists(db_path):
         os.remove(db_path)
@@ -108,6 +163,7 @@ def build(db_path: str = DB) -> duckdb.DuckDBPyConnection:
     c.create_function("norm_name", norm_name, ["VARCHAR"], "VARCHAR", null_handling="special")
 
     c.execute(f"CREATE TABLE raw_notices AS SELECT * FROM read_parquet('{NOTICES}')")
+    add_ted_history(c)
     c.execute("CREATE TABLE link_stubs AS SELECT tender_id, notice_ref, source, url FROM raw_notices WHERE notice_type IS NULL")
 
     # --- buyer key -----------------------------------------------------------
@@ -166,7 +222,7 @@ def build(db_path: str = DB) -> duckdb.DuckDBPyConnection:
            r.procedure_type, r.contracting_system,
            list_distinct(list_filter(r.cpv_codes, lambda x: regexp_matches(x, '^[0-9]{8}'))) AS cpv_codes,
            r.nuts_codes, r.value, r.currency, r.deadline, r.url, r.documents_url, r.lots, r.awards,
-           r.ted_fields, r.raw
+           r.ted_fields, r.raw, (r.raw LIKE '{"ted_type"%') AS from_ted_hist
     FROM raw_notices r JOIN b2 USING (notice_ref)
     WHERE r.notice_type IS NOT NULL
     """)

@@ -1,0 +1,8 @@
+fastapi
+uvicorn
+httpx
+rapidfuzz
+pandas
+pyarrow
+duckdb
+pyyaml

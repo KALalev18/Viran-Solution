@@ -1,0 +1,2 @@
+rule,title,n_signals,n_evaluable,hits,hit_rate,median_lead_days,p25,p75,baseline_kind,baseline_rate,lift,timing_baseline,hit_rate_incl_weak,baseline_incl_weak,n_control,n_buyers_hit
+R1,Contract expiry -> re-tender,2985,158,20,0.127,156.5,104.75,212.0,control,0.183,0.69,0.127,0.158,0.223,175,20

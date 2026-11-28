@@ -97,12 +97,14 @@ def is_same_need(a: Ev, b: Ev):
 
 
 def pairs(con: duckdb.DuckDBPyConnection, left_sql: str, right_types=("competition",),
-          min_gap: int = 1, max_gap: int = 730, keep_below: bool = False) -> pd.DataFrame:
+          min_gap: int = 1, max_gap: int = 730, keep_below: bool = False,
+          same_tender_ok: bool = False) -> pd.DataFrame:
     """Score every (left event, later right event) pair of the same buyer.
 
     left_sql: SQL returning at least (event_id, buyer_key, signal_date). Extra columns are carried.
     right side: events of `right_types` published signal_date+min_gap .. signal_date+max_gap,
-    not sharing a tender_id with the left event (a new procedure, not the same one).
+    not sharing a tender_id with the left event (a new procedure, not the same one) unless same_tender_ok
+    (PIN -> its own call, cancellation -> relaunch under the same id).
     """
     types = ",".join(f"'{t}'" for t in right_types)
     df = con.execute(f"""
@@ -117,7 +119,7 @@ def pairs(con: duckdb.DuckDBPyConnection, left_sql: str, right_types=("competiti
     FROM LL JOIN R ON R.buyer_key = LL.buyer_key
       AND R.pub_date BETWEEN LL.signal_date + INTERVAL {min_gap} DAY AND LL.signal_date + INTERVAL {max_gap} DAY
       AND R.event_id <> LL.event_id
-      AND NOT list_has_any(R.tender_ids, LL.l_tids)
+      AND ({'TRUE' if same_tender_ok else 'NOT list_has_any(R.tender_ids, LL.l_tids)'})
       AND list_has_any(list_transform(R.cpv8, lambda x: left(x,2)), list_transform(LL.l_cpv, lambda x: left(x,2)))
     """).df()
     if df.empty:

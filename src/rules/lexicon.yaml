@@ -1,0 +1,100 @@
+# R4 phrase lexicon: tender documents that announce *other* purchases.
+# Regexes are case-insensitive, matched on raw document text. Languages: EN FI SV NO DA DE FR NL ES PT IT PL ET.
+# Every hit keeps the exact matched span, so each flag is traceable to the sentence that caused it.
+
+categories:
+  SEPARATE_PROCUREMENT:   # "X will be procured separately"
+    - '(procured|tendered|purchased|acquired) separately'
+    - 'separate (procurement|tender(ing)?|contract) (will|shall)'
+    - 'subject (of|to) a separate (procurement|tender)'
+    - '(hankitaan|kilpailutetaan|hankitaan) (myöhemmin )?erikseen'
+    - 'erillisenä hankintana|erillinen hankinta|erillisessä hankinnassa|erikseen kilpailutett'
+    - 'upphandlas (senare )?separat|separat upphandling|upphandlas i (en )?separat'
+    - 'anskaffes separat|egen anskaffelse|separat anskaffelse|lyses ut separat'
+    - 'udbydes separat|særskilt udbud'
+    - 'gesondert (ausgeschrieben|vergeben|beschafft)|separat (ausgeschrieben|vergeben)|gesonderte(n)? (Ausschreibung|Vergabe)'
+    - "fera l'objet d'un(e)? (marché|consultation|procédure|appel d'offres) (distinct|séparé|ultérieur)"
+    - 'afzonderlijk (aanbesteed|aanbesteden|ingekocht)|aparte aanbesteding'
+    - 'se licitará (por separado|de forma independiente)|licitación (independiente|separada)'
+    - 'será objeto de (um )?procedimento (próprio|autónomo|separado)'
+    - 'sarà oggetto di (separata|apposita|successiva) (procedura|gara)'
+    - 'odrębn(e|ym) (postępowani|zamówieni)'
+    - 'hangitakse eraldi|eraldi hank'
+  FUTURE_PHASE:           # "phase 2 will follow"
+    - '(second|next|later|subsequent|following) (phase|stage)'
+    - 'phase (2|ii|two)\b'
+    - '(toinen|seuraava|myöhempi|II) vaihe|vaihe (2|II)\b|jatkovaihe'
+    - '(nästa|andra|senare) etapp|etapp (2|II)\b'
+    - '(neste|andre|senere) (fase|trinn|byggetrinn)|(fase|trinn|byggetrinn) (2|II)\b'
+    - '(2\.|zweite[rn]?|nächste[rn]?) (Bauabschnitt|Ausbaustufe|Phase|Stufe)'
+    - '(deuxième|seconde|prochaine) (phase|tranche)|tranche (optionnelle|2)'
+    - '(tweede|volgende) fase|fase 2\b'
+    - '(segunda|siguiente|próxima) fase'
+    - '(seconda|successiva|prossima) fase'
+    - '(druga|kolejna|następna) faza|(II|drugi|kolejny) etap'
+  EXPIRY_MENTION:         # "the current contract expires on ..."
+    - '(current|existing|present) (contract|agreement|framework)( agreement)? (expires|ends|will (expire|end)|terminates)'
+    - '(nykyinen|voimassa oleva) (sopimus|puitejärjestely|sopimuskausi) (päättyy|on voimassa)'
+    - '(nuvarande|befintligt?|gällande) (avtal|ramavtal)(et)? (löper ut|upphör|gäller (till|t\.o\.m\.))'
+    - '(gjeldende|eksisterende|nåværende) (avtale|rammeavtale)(n)? (utløper|løper ut|går ut)'
+    - '(nuværende|eksisterende) (kontrakt|aftale|rammeaftale) (udløber|ophører)'
+    - '(bestehende|derzeitige|aktuelle)[rn]? (Vertrag|Rahmenvertrag|Rahmenvereinbarung) (läuft|endet)'
+    - '(contrat|marché) (actuel|en cours) (arrive à (son )?échéance|expire|prend fin)'
+    - '(huidige|bestaande) (overeenkomst|contract|raamovereenkomst) (loopt af|eindigt|verloopt)'
+    - 'contrato (actual|vigente) (vence|finaliza|expira)'
+    - 'contrato (atual|em vigor) (termina|caduca|expira)'
+    - "contratto (in essere|attuale|vigente) (scade|scadrà|termina)"
+    - '(obecna|obowiązująca) umowa (wygasa|kończy się|obowiązuje do)'
+  EXCLUDED_SCOPE:         # "furniture is not included in this contract"
+    - '(not|are not|is not) (included|part of|covered by) (in )?(this|the) (contract|procurement|tender|scope)'
+    - 'excluded from (this|the) (contract|procurement|scope)|outside (the|this) scope of (this|the) (contract|procurement)'
+    - 'ei(vät)? sisälly (tähän )?(hankintaan|urakkaan|sopimukseen)|eivät kuulu (tähän )?(hankintaan|urakkaan)'
+    - 'ingår (inte|ej) i (denna |detta )?(upphandling|entreprenad|uppdrag|avtal)'
+    - 'inngår ikke i (denne |dette )?(anskaffelse|kontrakt|oppdrag|konkurranse)'
+    - 'indgår ikke i (dette |denne )?(udbud|kontrakt)'
+    - 'nicht (Bestandteil|Gegenstand) (dieser|der|des) (Ausschreibung|Vergabe|Leistung|Auftrag)'
+    - 'ne fait pas partie (du|de la) (présent|présente)? ?(marché|consultation)|hors (du )?marché'
+    - 'maakt geen (deel|onderdeel) uit van (deze|de) (opdracht|aanbesteding)'
+    - 'no (está|están) incluid[oa]s? en (el|este|la|esta) (contrato|licitación)'
+    - 'não (está|estão) incluíd[oa]s? (no|neste) (contrato|procedimento)'
+    - 'non (è|sono) compres[oi] (nel|nell.|in questo) (appalto|contratto)'
+    - 'nie (jest|są) (objęt[ey]|przedmiotem) (niniejszego |tego )?zamówienia'
+  PROJECT_PLAN:           # investment plans / project plans that list upcoming purchases
+    - 'hankesuunnitelm|investointisuunnitelm|investointiohjelm|tarveselvity'
+    - 'investment (plan|programme|program)|project plan'
+    - 'investeringsplan|investeringsprogram|förstudie|behovsanalys'
+    - 'Investitionsplan|Investitionsprogramm|Bedarfsplanung'
+    - "plan d'investissement|programme d'investissement|programme de l'opération"
+    - 'investeringsplan|investeringsprogramma'
+    - 'plan de inversi|programa de inversi'
+    - 'plano de investimento'
+    - 'piano (degli )?investimenti|programma triennale'
+    - 'plan inwestycyjny|plan zamówień'
+
+# "What" keywords -> CPV division, so a doc phrase can be matched to a later tender of that kind.
+# Only keywords within 150 characters of the phrase hit are used.
+objects:
+  '39':  # furniture, furnishings
+    - 'furniture|furnishing|kaluste|kalustus|irtokalust|möbler|møbler|möblering|inventar|Möbel|Möblierung|mobilier|meubilair|meubels|mobiliario|mobiliário|arredi|meble|mööbel'
+  '32':  # AV, telecom
+    - 'audio.?visual|(?-i:\bAV\b)|AV-(laite|järjestelmä|utrustning|utstyr|Technik)|kokoustekniik|videoneuvottel|projector|projektor|tele(com|kommunikation|viestintä)|data network|tietoverkko|audiovisuel|audiovisivi|audiowizualn'
+  '38':  # lab / measuring equipment
+    - 'laboratory equipment|laboratorio(laite|kalust)|laboratorieutrustning|laboratorieutstyr|Laborausstattung|Laborgeräte|équipements? de laboratoire|laboratoriumapparatuur|equipamiento de laboratorio|attrezzature di laboratorio|aparatura laboratoryjna'
+  '33':  # medical equipment
+    - 'medical equipment|lääkintälait|medicinteknisk|medisinsk(teknisk)? utstyr|Medizintechnik|équipements? médicaux|medische apparatuur|equipamiento médico|apparecchiature (elettro)?medicali|sprzęt medyczny'
+  '30':  # IT hardware
+    - '\bIT[- ](equipment|hardware|laitteet|utrustning|utstyr)|computers|tietokone|datorer|Hardware|matériel informatique|computerapparatuur|equipos informáticos|sprzęt komputerowy'
+  '48':  # software
+    - 'software|ohjelmisto|programvar|logiciel|programmatuur|oprogramowani'
+  '90':  # cleaning, waste
+    - 'cleaning|siivous|städ|renhold|rengøring|Reinigung|nettoyage|schoonmaak|limpieza|limpeza|pulizia|sprzątani|jäte(huolto)?|waste management|avfall|Abfall|déchets'
+  '55':  # catering
+    - 'catering|ruokapalvel|måltid|bespisning|Verpflegung|restauration collective|cateringdiensten|comedor|refeição|ristorazione|żywieni'
+  '79':  # security, consulting
+    - 'security services|vartiointi|bevakning|vakthold|Bewachung|gardiennage|beveiliging|vigilancia|vigilância|vigilanza|ochron[ay]'
+  '45':  # construction works
+    - 'construction works|rakennusurakk|byggentreprenad|Bauleistung|travaux de construction|bouwwerk|obras|lavori|roboty budowlane|ehitustööd'
+  '71':  # design / engineering
+    - 'design services|suunnittelu|projektering|prosjektering|Planungsleistung|maîtrise d.œuvre|ontwerp|redacción de proyecto|progettazione|projektow'
+  '50':  # maintenance
+    - 'maintenance|kunnossapi|huolto|underhåll|vedlikehold|vedligehold|Wartung|Instandhaltung|entretien|onderhoud|mantenimiento|manutenç|manutenzione|konserwacj'

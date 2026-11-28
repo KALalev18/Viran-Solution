@@ -1,10 +1,7 @@
 .env
 .env.*
 !.env.example
-data/raw/
-data/ted_cache/
-data/*.duckdb
+data/
 __pycache__/
 *.pyc
 .venv/
-outputs/llm_cache/
