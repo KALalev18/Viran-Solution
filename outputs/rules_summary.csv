@@ -1,2 +1,7 @@
-rule,title,n_signals,n_evaluable,hits,hit_rate,median_lead_days,p25,p75,baseline_kind,baseline_rate,lift,timing_baseline,hit_rate_incl_weak,baseline_incl_weak,n_control,n_buyers_hit
-R1,Contract expiry -> re-tender,2985,158,20,0.127,156.5,104.75,212.0,control,0.183,0.69,0.127,0.158,0.223,175,20
+rule,title,n_signals,n_evaluable,hits,hit_rate,median_lead_days,p25,p75,baseline_kind,baseline_rate,lift,timing_baseline,hit_rate_incl_weak,baseline_incl_weak,n_control,n_buyers_hit,n_evaluable_holdout,hit_rate_holdout,lift_holdout
+R1,"Contract expiry -> re-tender (recurring needs, no renewal options)",14731,5014,913,0.182,136.0,48.0,275.0,control,0.132,1.38,0.144,0.293,0.272,5927.0,151,2801,0.149,1.29
+R1-raw,"Contract expiry -> re-tender (all awards, brief's version)",20764,7442,1065,0.143,139.0,50.0,274.0,control,0.133,1.08,0.117,0.245,0.263,8053.0,174,3962,0.121,1.05
+R2,Cancellation -> relaunch,214,109,52,0.477,41.0,29.5,61.75,control,0.107,4.47,0.261,0.495,0.218,38047.0,42,95,0.463,4.68
+R3,Contract extension -> re-tender,935,653,71,0.109,75.0,35.0,167.0,timing,0.086,1.26,0.086,0.282,0.227,,11,393,0.092,1.28
+R4,Tender documents announce another purchase,50,13,0,0.0,,,,buyer-cpv,0.0,,0.0,0.077,0.222,,0,13,0.0,
+R5,PIN / market consultation -> call (baseline),6003,5305,2087,0.393,60.0,30.0,109.0,timing,0.159,2.47,0.159,0.511,0.264,,266,2532,0.378,1.92

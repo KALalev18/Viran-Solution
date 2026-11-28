@@ -1,11 +1,11 @@
 {
-  "total_usd": 0.25327,
-  "calls": 1086,
-  "cached_calls": 2,
+  "total_usd": 0.395913,
+  "calls": 1707,
+  "cached_calls": 3,
   "by_model": {
     "anthropic/claude-haiku-5.5": {
-      "calls": 1086,
-      "usd": 0.25327
+      "calls": 1707,
+      "usd": 0.395913
     }
   }
 }

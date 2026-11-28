@@ -16,6 +16,8 @@ import sys
 from . import ledger, match
 from .ted_client import search_all, flatten
 from .textnorm import sim_text, clean_title
+from .load import norm_name
+from .rules.r1_expiry import ONE_OFF_CPV2
 
 COMP_TYPES = {"cn-standard", "cn-social", "cn-desg", "pin-cfc-standard", "pin-cfc-social", "subco"}
 AWARD_TYPES = {"can-standard", "can-social", "can-desg", "can-tran"}
@@ -46,6 +48,12 @@ def r1_predictions(notices, day):
             end = (dt.date.fromisoformat(start[:10]) + dt.timedelta(days=int(n["duration_days"]))).isoformat()
         if not end:
             continue
+        # same refinement as the backtested R1: no renewal options, not a purely one-off works/design purchase
+        if (n.get("renewal_max") or 0) > 0:
+            continue
+        c2 = {str(c)[:2] for c in n["cpv"]}
+        if c2 and c2 <= ONE_OFF_CPV2:
+            continue
         e = dt.date.fromisoformat(end[:10])
         pub = dt.date.fromisoformat(n["published"][:10])
         if not (pub + dt.timedelta(days=30) < e < pub + dt.timedelta(days=3650)):
@@ -73,18 +81,27 @@ def r1_predictions(notices, day):
 def check_hits(notices, open_preds):
     hits = []
     comps = [n for n in notices if n["ted_type"] in COMP_TYPES]
+    for n in comps:
+        n["_ids"] = {norm_id(i) for i in n["buyer_ids"]}
+        n["_name"] = norm_name(n["buyer_name"])
+        n["_sim"] = sim_text(n["title"])
+        n["_cpv2"] = {str(c)[:2] for c in n["cpv"]}
     for p in open_preds:
         b = p["body"]
         ids = set(b.get("buyer_ids") or [])
         for n in comps:
-            if not ids & {norm_id(i) for i in n["buyer_ids"]}:
+            same_buyer = bool(ids & n["_ids"]) if ids else (b.get("buyer_name_norm") and b["buyer_name_norm"] == n["_name"])
+            if not same_buyer:
                 continue
             pub = n["published"][:10]
             if not (b["window_start"] <= pub <= b["window_end"]) or pub <= b["signal_date"]:
                 continue
-            ok, score, reasons = match.points(True, match.cpv_level(b["cpv8"], n["cpv"]),
-                                              match.title_sim(b["sim_title"], sim_text(n["title"])), False)
-            ts = match.title_sim(b["sim_title"], sim_text(n["title"]))
+            if b["rule"] in ("R4", "MINED"):  # predicted by CPV division, not by title
+                ok = b.get("predicted_cpv2") in n["_cpv2"]
+                score, reasons, ts = None, [f"same buyer; CPV division {b.get('predicted_cpv2')}"], 100
+            else:
+                ts = match.title_sim(b["sim_title"], n["_sim"])
+                ok, score, reasons = match.points(True, match.cpv_level(b["cpv8"], n["cpv"]), ts, False)
             if ok and ts >= match.STRONG_TITLE:
                 hits.append(dict(signal_id=b["signal_id"], prediction_seq=p["seq"], prediction_hash=p["hash"],
                                  prediction_created_at=p["created_at"], tender_url=n["url"], tender_title=n["title"],
