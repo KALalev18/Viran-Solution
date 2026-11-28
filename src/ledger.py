@@ -80,5 +80,7 @@ if __name__ == "__main__":
     if sys.argv[1] == "verify":
         ok, n = verify()
         recs = read()
+        hits = [r["body"] for r in recs if r["kind"] == "hit"]
+        live = [h for h in hits if h.get("live", h.get("lead_days_from_prediction", 0) > 0)]
         print(f"chain ok={ok} records={n} predictions={sum(r['kind'] == 'prediction' for r in recs)} "
-              f"hits={sum(r['kind'] == 'hit' for r in recs)}")
+              f"hits={len(hits)} live_hits={len(live)} (tender published after the prediction entered the ledger)")

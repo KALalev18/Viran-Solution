@@ -110,7 +110,10 @@ def check_hits(notices, open_preds):
                                                             dt.date.fromisoformat(p["created_at"][:10])).days,
                                  lead_days_from_signal=(dt.date.fromisoformat(pub) -
                                                         dt.date.fromisoformat(b["signal_date"])).days,
-                                 score=score, reasons="; ".join(reasons)))
+                                 score=score, reasons="; ".join(reasons),
+                                 # live = the tender appeared AFTER the prediction was in the ledger (real proof);
+                                 # retro = the signal predates the tender but our ledger entry does not
+                                 live=pub > p["created_at"][:10]))
                 break
     return hits
 
@@ -125,6 +128,7 @@ def nightly(day: dt.date | None = None):
     new_preds = ledger.append("prediction", preds)
     ok, n = ledger.verify()
     summary = dict(day=day.isoformat(), notices=len(notices), new_predictions=len(new_preds), new_hits=len(new_hits),
+                   new_live_hits=sum(1 for h in new_hits if h["body"].get("live")),
                    open_predictions=len(open_preds) + len(new_preds) - len(new_hits), ledger_records=n, chain_ok=ok)
     return summary, new_preds, new_hits
 
@@ -133,9 +137,11 @@ def digest(summary, new_preds, new_hits, top=3) -> str:
     lines = [f"Tender Radar · {summary['day']}: {summary['notices']} TED notices read, "
              f"{summary['new_predictions']} new predictions, {summary['new_hits']} predictions came true. "
              f"Ledger: {summary['ledger_records']} records, chain ok={summary['chain_ok']}."]
-    for h in [r["body"] for r in new_hits][:top]:
+    live_hits = [r["body"] for r in new_hits if r["body"].get("live")]
+    lines.append(f"Live hits (tender appeared after our ledger entry): {len(live_hits)}.")
+    for h in live_hits[:top]:
         lines.append(f"HIT: {h['tender_title'][:90]} ({h['tender_published']}), predicted {h['lead_days_from_prediction']} "
-                     f"days ago. {h['tender_url']}")
+                     f"days earlier in the ledger. {h['tender_url']}")
     best = sorted((r["body"] for r in new_preds), key=lambda b: -b["contestable_points"])[:top]
     for b in best:
         lines.append(f"NEW: {b['buyer_name']} · {b['title'][:70]} - expect re-tender {b['window_start']}..{b['window_end']} "
